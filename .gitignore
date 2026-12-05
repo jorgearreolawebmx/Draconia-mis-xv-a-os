@@ -1,0 +1,5 @@
+# Apps Script: datos locales que no van al repositorio público
+apps-script/.clasp.json
+apps-script/Config.js
+apps-script/Config.gs
+__pycache__/
