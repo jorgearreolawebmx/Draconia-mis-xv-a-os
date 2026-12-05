@@ -97,7 +97,7 @@ window.DRACONIA_CONFIG = {
    * (tomar, ver, repetir, descargar) pero NO sube nada ni finge haber subido.
    */
   drive: {
-    urlServicio: '',
+    urlServicio: 'https://script.google.com/macros/s/AKfycbxGZra5Doi82EGuYb7RhYFWzZOMpmwdPrbfU4Y5R4K1fW7AbDXmWY2OwTY_6CFsm4-xmQ/exec',
     calidadJpg: 0.88,
     ladoMaximo: 1600
   },

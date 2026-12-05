@@ -7,6 +7,7 @@
  *
  * Carpeta de destino:
  *   - Si en Propiedades del script existe CARPETA_ID, se usa esa carpeta.
+ *   - Si no, se usa CARPETA_DESTINO del archivo Config.gs (no se sube al repositorio público).
  *   - Si no existe, la primera foto crea la carpeta «Draconia XV · Fotos de invitados» en tu Drive
  *     y guarda su ID automáticamente en CARPETA_ID.
  *
@@ -49,7 +50,7 @@ function doPost(e) {
 
 function carpeta_() {
   var props = PropertiesService.getScriptProperties();
-  var id = props.getProperty('CARPETA_ID');
+  var id = props.getProperty('CARPETA_ID') || (typeof CARPETA_DESTINO !== 'undefined' ? CARPETA_DESTINO : '');
   if (id) return DriveApp.getFolderById(id);
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
