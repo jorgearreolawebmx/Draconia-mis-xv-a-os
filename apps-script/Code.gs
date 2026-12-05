@@ -18,7 +18,11 @@ var MAX_POR_MINUTO = 40;               // freno sencillo contra abusos
 var NOMBRE_CARPETA = 'Draconia XV · Fotos de invitados';
 
 function doGet() {
-  return json_({ ok: true, servicio: 'draconia-fotos', carpetaConfigurada: !!PropertiesService.getScriptProperties().getProperty('CARPETA_ID') });
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('CARPETA_ID') || (typeof CARPETA_DESTINO !== 'undefined' ? CARPETA_DESTINO : '');
+  var lista = false;
+  if (id) { try { DriveApp.getFolderById(id).getName(); lista = true; } catch (e) {} }
+  return json_({ ok: true, servicio: 'draconia-fotos', carpetaConfigurada: !!id, carpetaAccesible: lista });
 }
 
 function doPost(e) {
