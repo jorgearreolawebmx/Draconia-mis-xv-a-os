@@ -189,7 +189,22 @@
     var introBoard = doc.querySelector('#iv-intro-frame .iv-artboard');
     var intro = doc.getElementById('iv-intro');
     var v = obj(ID.videoIntro) && obj(ID.videoIntro).querySelector('video');
-    if (v) { v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); }
+    if (v) {
+      v.muted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      // Portada fija del sobre: aparece al instante; el video se descarga después, sin estorbar la carga inicial.
+      v.poster = 'assets/media/sobre-portada.webp';
+      var vSrc = v.getAttribute('src');
+      if (vSrc && v.readyState < 3) {
+        v.preload = 'none'; v.removeAttribute('src'); try { v.load(); } catch (e) {}
+        var restored = false;
+        var restore = function () { if (restored) return; restored = true; v.preload = 'auto'; v.src = vSrc; try { v.load(); } catch (e) {} };
+        doc.addEventListener('pointerdown', restore, { capture: true, once: true });
+        doc.addEventListener('keydown', restore, { capture: true, once: true });
+        if (doc.readyState === 'complete') setTimeout(restore, 600);
+        else window.addEventListener('load', function () { setTimeout(restore, 600); });
+        v._dxRestore = restore;
+      }
+    }
 
     // Zona táctil sobre el sello de cera del sobre (coordenadas de la mesa de portada, 1080 × 1920).
     var hit = el('button', 'dx-seal-hit', introBoard);
@@ -209,7 +224,7 @@
     place(wand, 303, 330, 900, 300);
     wand.setAttribute('aria-hidden', 'true');
     var spell = el('div', 'dx-spell', introBoard, 'Revelio');
-    place(spell, 100, 600, 520, 120);
+    place(spell, 140, 590, 800, 150);
     spell.setAttribute('aria-hidden', 'true');
     var revelio = new Audio('assets/media/revelio.mp3');
     revelio.preload = 'auto';
@@ -228,6 +243,7 @@
         sparkles(introBoard, 540, 1000, 30, 420);
         glow(.9);
       }, reduce ? 0 : 650);
+      if (v && v._dxRestore) v._dxRestore();
       setTimeout(function () {
         music.play();                     // el toque del invitado permite que suene la música
         W.intro.start();
@@ -271,7 +287,11 @@
     mini.addEventListener('click', function () { music.toggle(); });
     music.bind(mini);
     // Botón fijo de música: visible en todo momento mientras la invitación está abierta.
-    function syncMini() { mini.classList.toggle('is-visible', W.isOpen()); }
+    var heroVisible = true;
+    function syncMini() { mini.classList.toggle('is-visible', W.isOpen() && !heroVisible); }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { heroVisible = en[en.length - 1].isIntersecting; syncMini(); }).observe(icon);
+    } else heroVisible = false;
     doc.addEventListener('wedditstudio:open', syncMini);
     doc.addEventListener('wedditstudio:close', syncMini);
     syncMini();
@@ -745,8 +765,6 @@
       c.querySelector('.dx-done-text').textContent = 'Se abrió WhatsApp con tu mensaje listo. Para que tu respuesta llegue, presiona «Enviar» en WhatsApp.';
       c.querySelector('.dx-again').href = url;
       stepForm.classList.add('dx-hidden'); stepDone.classList.remove('dx-hidden');
-      pill.classList.remove('is-visible');
-      pillDone = true;
     });
 
     // En la invitación: títulos, placa y perilla
@@ -816,23 +834,6 @@
     makeButton(obj(ID.placa), 'Confirmar asistencia', function (e) { if (e.target === obj(ID.placa) || obj(ID.placa).contains(e.target)) decide(null); });
     reveal(at('dx-small', 100, p.b + 24, 880, 110, 'Desliza la perilla: a la derecha si asistirás, a la izquierda si no podrás. Se abrirá WhatsApp con tu mensaje listo.'), .2);
 
-    // Botón flotante al entrar a la invitación
-    var pill = el('button', 'dx-rsvp-pill', body, 'Confirmar asistencia');
-    pill.type = 'button';
-    pill.addEventListener('click', function () { rsvp.open(); });
-    var pillDone = false;
-    try { pillDone = !!localStorage.getItem('draconia-rsvp'); } catch (x) { /* privado */ }
-    function pillCheck() {
-      if (!W.isOpen() || pillDone || body.classList.contains('dx-modal-open')) { pill.classList.remove('is-visible'); return; }
-      var k2 = (content.clientWidth || 1) / 1080;
-      var y = window.scrollY;
-      pill.classList.toggle('is-visible', y < 2200 * k2);
-    }
-    window.addEventListener('scroll', pillCheck, { passive: true });
-    doc.addEventListener('wedditstudio:open', function () { setTimeout(pillCheck, 1500); });
-    doc.addEventListener('wedditstudio:close', function () { pill.classList.remove('is-visible'); });
-    var mo = new MutationObserver(pillCheck);
-    mo.observe(body, { attributes: true, attributeFilter: ['class'] });
   }
 
   /* ================================================================== CÁMARA → GOOGLE DRIVE */
@@ -1037,14 +1038,11 @@
         window.scrollTo(0, 0);
         seal.classList.remove('is-pressed');
         setTimeout(function () { veil.classList.remove('is-on'); }, 250);
-        // De vuelta en el sobre: se abre otra vez solo, con su música desde el principio.
-        setTimeout(function () {
-          closing = false;
-          if (W.isOpen()) return;
-          music.restart();
-          glow(.9);
-          W.intro.start();
-        }, reduce ? 300 : 1300);
+        // De vuelta en el sobre cerrado: espera a que toquen el sello otra vez; la música vuelve a empezar desde el principio.
+        music.restart();
+        var iv = doc.querySelector('#iv-intro video');
+        if (iv) { try { iv.pause(); iv.currentTime = 0; } catch (e) {} }
+        setTimeout(function () { closing = false; }, reduce ? 300 : 1300);
       }, reduce ? 50 : 1700);
     });
   }
