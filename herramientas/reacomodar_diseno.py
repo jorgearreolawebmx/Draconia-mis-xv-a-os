@@ -106,6 +106,23 @@ def main():
             if o['type'] == 'video':
                 o['muted'] = True
 
+    # Versiones ligeras (herramientas/optimizar_assets.py): WebP al tamaño de pantalla y videos recomprimidos.
+    LIGEROS = {
+        'assets/abrir_sobre_verde_esmeralda_bcb72b9e.mp4': 'assets/media/sobre-abriendo.mp4',
+        'assets/draconia_fondo_lento2.mp4': 'assets/media/fondo-lento.mp4',
+    }
+    def aligera(o):
+        if isinstance(o, dict):
+            src = o.get('src')
+            if isinstance(src, str):
+                nuevo = LIGEROS.get(src) or (src[:-4] + '.webp' if src.endswith('.png') else None)
+                if nuevo and os.path.exists(os.path.join(SITIO, nuevo)):
+                    o['src'] = nuevo
+            for v in o.values(): aligera(v)
+        elif isinstance(o, list):
+            for v in o: aligera(v)
+    aligera(d)
+
     d['projectName'] = 'Draconia · Mis XV años'
     texto = json.dumps(d, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(SITIO, 'design.json'), 'w', encoding='utf-8') as f:

@@ -126,6 +126,10 @@
     var audio = new Audio();
     audio.preload = 'none';
     audio.src = cfg.archivo || 'assets/media/musica-draconia.mp3';
+    // Precarga tranquila: cuando la página y el sobre ya están listos, la música baja en segundo plano.
+    function precarga() { if (audio.preload !== 'auto') { audio.preload = 'auto'; try { audio.load(); } catch (e) {} } }
+    if (doc.readyState === 'complete') setTimeout(precarga, 1500);
+    else window.addEventListener('load', function () { setTimeout(precarga, 1500); }, { once: true });
     var inicio = Math.max(0, +cfg.inicio || 0);
     var targets = [], wanted = false, positioned = false, fadeTimer = 0, heldByVideo = false;
 
@@ -1050,55 +1054,91 @@
     if (reduce) return;
     var cv = el('canvas', 'dx-ambient', body);
     cv.setAttribute('aria-hidden', 'true');
-    var ctx = cv.getContext('2d'), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    var w = 0, h = 0, parts = [], raf = 0, last = 0;
+    var ctx = cv.getContext('2d');
+    var phone = window.matchMedia('(pointer: coarse)').matches;
+    var slow = (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 4) <= 3;
+    var dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
+    var w = 0, h = 0, parts = [], raf = 0, last = 0, acc = 0;
+    var frame = phone ? 1 / 30 : 0;                   // en teléfono basta con 30 cuadros por segundo
+
+    // Plantillas: un brillo redondo y un destello en cruz, dibujados una sola vez.
+    function sprite(star) {
+      var c = document.createElement('canvas'), S = 64; c.width = c.height = S;
+      var g = c.getContext('2d'), r = S / 2;
+      var gr = g.createRadialGradient(r, r, 0, r, r, r);
+      gr.addColorStop(0, 'rgba(225,255,235,1)'); gr.addColorStop(.22, 'rgba(110,235,160,.75)');
+      gr.addColorStop(.55, 'rgba(30,170,95,.22)'); gr.addColorStop(1, 'rgba(10,90,50,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, S, S);
+      if (star) {
+        g.strokeStyle = 'rgba(210,255,225,.9)'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(2, r); g.lineTo(S - 2, r); g.moveTo(r, 2); g.lineTo(r, S - 2); g.stroke();
+      }
+      return c;
+    }
+    var SP = [sprite(false), sprite(true)];
+
     function size() {
       w = window.innerWidth; h = window.innerHeight;
-      cv.width = w * dpr; cv.height = h * dpr;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var n = Math.round(Math.min(70, Math.max(28, w * h / 9000)));
+      var max = slow ? 24 : phone ? 34 : 60;
+      var n = Math.round(Math.min(max, Math.max(18, w * h / 11000)));
       while (parts.length < n) parts.push(spawn(true));
       parts.length = n;
     }
     function spawn(anywhere) {
       return { x: Math.random() * w, y: anywhere ? Math.random() * h : -10,
-        r: .5 + Math.random() * 1.3, vy: 12 + Math.random() * 26, sway: Math.random() * 6.28,
-        sw: .4 + Math.random() * 1.2, tw: Math.random() * 6.28, ts: 1.5 + Math.random() * 3,
-        hue: 135 + Math.random() * 30, star: Math.random() < .35 };
+        s: 7 + Math.random() * 11, vy: 12 + Math.random() * 26, sway: Math.random() * 6.28,
+        sw: .4 + Math.random() * 1.2, tw: Math.random() * 6.28, ts: 1.5 + Math.random() * 3, star: Math.random() < .35 ? 1 : 0 };
     }
     function draw(t) {
       raf = requestAnimationFrame(draw);
-      var dt = Math.min(.05, (t - (last || t)) / 1000); last = t;
+      var dt = Math.min(.08, (t - (last || t)) / 1000); last = t;
+      acc += dt; if (acc < frame) return;
+      dt = acc; acc = 0;
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = 'lighter';
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i];
         p.y += p.vy * dt; p.sway += p.sw * dt; p.tw += p.ts * dt;
-        var x = p.x + Math.sin(p.sway) * 14;
         if (p.y > h + 10) { parts[i] = spawn(false); continue; }
-        var a = .35 + .65 * Math.abs(Math.sin(p.tw));
-        var g = ctx.createRadialGradient(x, p.y, 0, x, p.y, p.r * 3.6);
-        g.addColorStop(0, 'hsla(' + p.hue + ',90%,80%,' + a + ')');
-        g.addColorStop(.35, 'hsla(' + p.hue + ',85%,55%,' + (a * .55) + ')');
-        g.addColorStop(1, 'hsla(' + p.hue + ',80%,40%,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x, p.y, p.r * 3.6, 0, 6.2832); ctx.fill();
-        if (p.star && a > .8) {           // pequeño destello en cruz
-          ctx.strokeStyle = 'hsla(' + p.hue + ',90%,85%,' + ((a - .8) * 4) + ')';
-          ctx.lineWidth = .7;
-          var L = p.r * 7;
-          ctx.beginPath(); ctx.moveTo(x - L, p.y); ctx.lineTo(x + L, p.y); ctx.moveTo(x, p.y - L); ctx.lineTo(x, p.y + L); ctx.stroke();
-        }
+        var a = .3 + .7 * Math.abs(Math.sin(p.tw));
+        ctx.globalAlpha = a;
+        ctx.drawImage(SP[p.star && a > .75 ? 1 : 0], p.x + Math.sin(p.sway) * 14 - p.s / 2, p.y - p.s / 2, p.s, p.s);
       }
+      ctx.globalAlpha = 1;
     }
-    function start() { if (!raf && W.isOpen() && !doc.hidden) { last = 0; raf = requestAnimationFrame(draw); cv.classList.add('is-on'); } }
-    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; cv.classList.remove('is-on'); }
+    var delay = 0;
+    function start() {
+      clearTimeout(delay);
+      if (raf || !W.isOpen() || doc.hidden) return;
+      // Espera a que termine la transición del sobre antes de empezar.
+      delay = setTimeout(function () {
+        if (raf || !W.isOpen() || doc.hidden) return;
+        last = 0; acc = 0; raf = requestAnimationFrame(draw); cv.classList.add('is-on');
+      }, 1200);
+    }
+    function stop() { clearTimeout(delay); if (raf) cancelAnimationFrame(raf); raf = 0; cv.classList.remove('is-on'); }
     size();
-    window.addEventListener('resize', size);
+    var rt = 0;
+    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(size, 200); });
     doc.addEventListener('wedditstudio:open', start);
     doc.addEventListener('wedditstudio:close', stop);
     doc.addEventListener('visibilitychange', function () { if (doc.hidden) stop(); else start(); });
     start();
+  }
+
+  /* ================================================================== RENDIMIENTO: animaciones solo en pantalla */
+  function setupPerf() {
+    if (!('IntersectionObserver' in window)) return;
+    var sel = '.dx-cup, .dx-cup-aura, .dx-mote, .dx-ribbon, .dx-knob, .dx-camera, .dx-final-seal, .dx-music-target';
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) { e.target.classList.toggle('dx-paused', !e.isIntersecting); });
+    }, { rootMargin: '120px 0px' });
+    doc.querySelectorAll(sel).forEach(function (n) { n.classList.add('dx-paused'); io.observe(n); });
+    // Mientras el sobre se abre, la invitación no anima nada por detrás.
+    doc.addEventListener('wedditstudio:intro-start', function () { body.classList.add('dx-busy'); });
+    doc.addEventListener('wedditstudio:open', function () { setTimeout(function () { body.classList.remove('dx-busy'); }, 900); });
   }
 
   /* ================================================================== APARICIÓN AL DESPLAZAR */
@@ -1150,7 +1190,7 @@
     realLayer.className = 'dx-real';
 
     var steps = [setupIntro, setupHero, setupWelcome, setupScratch, setupPortkeys, setupProgram, setupAttireAndGodparents,
-      setupGallery, setupGifts, setupLetter, setupRsvp, setupCamera, setupVideo, setupClosing, setupAmbient, setupReveal];
+      setupGallery, setupGifts, setupLetter, setupRsvp, setupCamera, setupVideo, setupClosing, setupAmbient, setupReveal, setupPerf];
     steps.forEach(function (fn) {
       try { fn(); } catch (e) { if (window.console) console.error('Draconia: falló ' + fn.name, e); }
     });

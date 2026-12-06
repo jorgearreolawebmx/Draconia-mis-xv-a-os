@@ -14,6 +14,7 @@ Exportación de Weddit Studio 0.14.3 terminada a mano: misma estructura (`index.
 | `vendor/infinite-gallery.*` | Motor de galería infinita, copiado sin cambios de la invitación de Abril y Ricardo. |
 | `apps-script/` | Servicio de Google Apps Script para guardar las fotos de la cámara en Drive + instrucciones. |
 | `assets/galeria/` | 12 fotos optimizadas (WebP 1280 px) y miniaturas (`mini/`). |
+| `herramientas/optimizar_assets.py` | Crea las versiones WebP ligeras de los PNG (al tamaño en que se muestran). Después correr `reacomodar_diseno.py`, que apunta el diseño a los `.webp` y a los videos ligeros (`media/sobre-abriendo.mp4`, `media/fondo-lento.mp4`). Los PNG y MP4 originales se conservan. |
 | `assets/media/` | Música recortada (sin la parte hablada, con fundido), video final 720p y su portada. |
 
 ## Probar

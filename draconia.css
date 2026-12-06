@@ -102,7 +102,7 @@ body.iv-opened .dx-skip { opacity: 0; pointer-events: none; }
 .dx-music-target:focus-visible { outline: 3px solid var(--dx-gold); outline-offset: 4px; border-radius: 12px; }
 .dx-mini-music { position: fixed; z-index: 60; top: max(12px, env(safe-area-inset-top)); width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
   right: max(12px, calc((100vw - var(--iv-frame-width)) / 2 + 12px));
-  background: transparent url("assets/icono_musical_esmeralda_con_serpiente.png") 50% 50% / 158% auto no-repeat;
+  background: transparent url("assets/icono_musical_esmeralda_con_serpiente.webp") 50% 50% / 158% auto no-repeat;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transform: scale(.7); transition: opacity .4s ease, transform .4s ease; }
 .dx-mini-music.is-visible { opacity: 1; pointer-events: auto; transform: scale(1); }
 .dx-mini-music.is-visible[data-musica="sonando"] { animation: dx-inflate 3.4s ease-in-out infinite; }
@@ -372,3 +372,20 @@ body.dx-modal-open { overflow: hidden; }
 /* Destellos verdes del ambiente (debajo de los botones fijos y ventanas) */
 .dx-ambient { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 40; pointer-events: none; opacity: 0; transition: opacity 1.2s ease; }
 .dx-ambient.is-on { opacity: .9; }
+
+/* ---------- Rendimiento ---------- */
+.dx-paused, .dx-paused *, .dx-busy #iv-invitation-frame * { animation-play-state: paused !important; }
+.dx-ambient { will-change: opacity; }
+@media (pointer: coarse) {
+  /* En teléfono, los brillos animados usan sombras fijas: animar filtros obliga a repintar cada cuadro. */
+  .dx-cup { animation-name: dx-sway-lite; filter: drop-shadow(0 0 18px rgba(var(--dx-glow), .55)); }
+  .dx-knob { animation-name: dx-knob-lite; filter: drop-shadow(0 0 12px rgba(var(--dx-glow), .6)); }
+  .dx-camera { animation-name: dx-bob-lite; filter: drop-shadow(0 0 16px rgba(var(--dx-glow), .4)); }
+  .dx-final-seal { animation-name: dx-seal-lite; filter: drop-shadow(0 0 18px rgba(var(--dx-glow), .5)); }
+  .dx-music-target[data-musica="sonando"], .dx-mini-music.is-visible[data-musica="sonando"] { animation-name: dx-inflate-lite;  filter: drop-shadow(0 0 12px rgba(var(--dx-glow), .75)); }
+}
+@keyframes dx-sway-lite { 0%, 100% { rotate: -1.6deg; } 50% { rotate: 1.6deg; } }
+@keyframes dx-knob-lite { 0%, 100% { scale: 1; } 50% { scale: 1.04; } }
+@keyframes dx-bob-lite { 0%, 100% { translate: 0 0; } 50% { translate: 0 -12px; } }
+@keyframes dx-seal-lite { 0%, 100% { scale: 1; } 50% { scale: 1.03; } }
+@keyframes dx-inflate-lite { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
