@@ -17,12 +17,38 @@ var MAX_BYTES = 10 * 1024 * 1024;     // 10 MB por foto
 var MAX_POR_MINUTO = 40;               // freno sencillo contra abusos
 var NOMBRE_CARPETA = 'Draconia XV · Fotos de invitados';
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && e.parameter.accion === 'fotos') return json_(listarFotos_());
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('CARPETA_ID') || (typeof CARPETA_DESTINO !== 'undefined' ? CARPETA_DESTINO : '');
   var lista = false;
-  if (id) { try { DriveApp.getFolderById(id).getName(); lista = true; } catch (e) {} }
+  if (id) { try { DriveApp.getFolderById(id).getName(); lista = true; } catch (e2) {} }
   return json_({ ok: true, servicio: 'draconia-fotos', carpetaConfigurada: !!id, carpetaAccesible: lista });
+}
+
+/**
+ * Lista las fotos de la carpeta (las más nuevas primero) para el panel de fotos.
+ * Cada foto se comparte «cualquiera con el enlace puede ver» para que el panel pueda mostrar
+ * su miniatura y su versión optimizada desde Google Drive. Resultado en caché 60 s.
+ */
+function listarFotos_() {
+  var cache = CacheService.getScriptCache();
+  var guardado = cache.get('lista_fotos');
+  if (guardado) return JSON.parse(guardado);
+  var it = carpeta_().getFiles(), fotos = [];
+  while (it.hasNext()) {
+    var f = it.next();
+    if (String(f.getMimeType()).indexOf('image/') !== 0) continue;
+    try {
+      if (f.getSharingAccess() !== DriveApp.Access.ANYONE_WITH_LINK) f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    } catch (err) { /* si la cuenta no permite compartir, la foto no se podrá ver en el panel */ }
+    var desc = String(f.getDescription() || '').replace(/^Foto compartida por /, '');
+    fotos.push({ id: f.getId(), fecha: f.getDateCreated().getTime(), invitado: desc });
+  }
+  fotos.sort(function (a, b) { return b.fecha - a.fecha; });
+  var res = { ok: true, total: fotos.length, fotos: fotos.slice(0, 500) };
+  try { cache.put('lista_fotos', JSON.stringify(res), 60); } catch (err) {}
+  return res;
 }
 
 function doPost(e) {
@@ -46,6 +72,8 @@ function doPost(e) {
 
     var archivo = carpeta_().createFile(Utilities.newBlob(bytes, 'image/jpeg', nombre));
     if (invitado) archivo.setDescription('Foto compartida por ' + invitado);
+    try { archivo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
+    CacheService.getScriptCache().remove('lista_fotos');
     return json_({ ok: true, id: archivo.getId(), nombre: nombre });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });

@@ -550,7 +550,7 @@
   /* ================================================================== GALERÍA */
   var gallery = (function () {
     var shell, engine, instance = null, scrollY = 0;
-    function photos() { return (CFG.galeria || []).map(function (p) { return { src: p.src, alt: p.alt, scale: 1 }; }); }
+    function photos() { return (CFG.galeria || []).map(function (p) { return { src: p.src.replace('assets/galeria/', 'assets/galeria/mini/'), full: p.src, alt: p.alt, scale: 1 }; }); }
     function build() {
       shell = el('section', 'dx-gallery-shell', body);
       shell.setAttribute('role', 'dialog'); shell.setAttribute('aria-modal', 'true'); shell.setAttribute('aria-label', 'Galería infinita de Draconia');
@@ -576,7 +576,7 @@
         instance = window.initInfiniteGallery(engine, {
           seed: 'draconia-xv-esmeralda',
           photos: photos(),
-          background: { src: 'assets/galeria/draconia-09.webp', position: '50% 30%', shade: 0.84, color: '#020c07' },
+          background: { src: 'assets/galeria/fondo-galeria.webp', position: '50% 30%', shade: 0.7, color: '#020c07' },
           texts: {
             title: '', hintMouse: 'Arrastra para recorrer. Usa la rueda para acercarte. Toca una foto para verla.',
             hintTouch: 'Desliza para recorrer. Pellizca para acercarte. Toca una foto para verla.',
@@ -861,7 +861,8 @@
       '<div class="dx-progress dx-hidden"><span></span></div>' +
       '<p class="dx-cam-status" aria-live="polite" style="margin-top:12px"></p>' +
       '<div class="dx-actions dx-bar-after dx-hidden"><a class="dx-action dx-action--ghost dx-download" download="draconia-xv-recuerdo.jpg">Descargar mi foto</a>' +
-      '<button class="dx-action dx-action--ghost dx-another" type="button">Tomar otra</button></div>');
+      '<button class="dx-action dx-action--ghost dx-another" type="button">Tomar otra</button></div>' +
+      '<div class="dx-actions"><a class="dx-action dx-action--ghost" href="fotos.html">Ver fotos de los invitados</a></div>');
     var video = c.querySelector('video'), img = c.querySelector('.dx-cam-stage img'), msg = c.querySelector('.dx-cam-msg');
     var shutter = c.querySelector('.dx-shutter'), flip = c.querySelector('.dx-flip'), file = c.querySelector('input[type=file]');
     var barLive = c.querySelector('.dx-bar-live'), barPrev = c.querySelector('.dx-bar-preview'), barAfter = c.querySelector('.dx-bar-after');

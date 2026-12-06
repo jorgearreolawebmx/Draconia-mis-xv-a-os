@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fotos de los invitados · Draconia · Mis XV años</title>
+<meta name="description" content="Las fotos que tomaron los invitados en los XV años de Draconia.">
+<meta name="theme-color" content="#04140c">
+<meta property="og:title" content="Fotos de los invitados · Draconia · Mis XV años">
+<meta property="og:image" content="https://jorgearreolawebmx.github.io/Draconia-mis-xv-a-os/assets/compartir-draconia.jpg">
+<link rel="preconnect" href="https://lh3.googleusercontent.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap">
+<style>
+  :root { --oro: #d6be78; --verde: #46e0b4; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: #020c07; color: #efe6cc; font-family: 'Cormorant Garamond', Georgia, serif; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: linear-gradient(rgba(2, 12, 7, .78), rgba(2, 12, 7, .93)), url('assets/galeria/fondo-galeria.webp') 50% 30% / cover no-repeat; }
+  header { text-align: center; padding: max(28px, env(safe-area-inset-top)) 18px 10px; }
+  .over { font-family: Cinzel, serif; letter-spacing: .28em; font-size: 12px; color: var(--oro); text-transform: uppercase; }
+  h1 { font-family: Cinzel, serif; font-weight: 600; font-size: clamp(26px, 7vw, 40px); margin: 8px 0 6px; color: #f4ead0; text-shadow: 0 0 18px rgba(70, 224, 180, .35); }
+  .sub { font-style: italic; font-size: 18px; opacity: .85; margin: 0; }
+  .bar { display: flex; gap: 10px; justify-content: center; align-items: center; margin: 14px 0 4px; flex-wrap: wrap; }
+  .btn { font: 600 13px Cinzel, serif; letter-spacing: .12em; color: #f4ead0; background: rgba(6, 40, 24, .75); border: 1px solid rgba(214, 190, 120, .7);
+    border-radius: 999px; padding: 10px 18px; text-decoration: none; cursor: pointer; }
+  .btn:active { transform: scale(.97); }
+  #estado { text-align: center; min-height: 24px; font-size: 17px; opacity: .85; margin: 8px 16px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; padding: 8px 8px max(24px, env(safe-area-inset-bottom)); max-width: 1100px; margin: 0 auto; }
+  @media (min-width: 700px) { main { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; } }
+  .ph { position: relative; aspect-ratio: 1; border: 0; padding: 0; border-radius: 8px; overflow: hidden; cursor: pointer;
+    background: rgba(10, 50, 30, .6); box-shadow: inset 0 0 0 1px rgba(214, 190, 120, .35); }
+  .ph img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .4s ease; }
+  .ph img.ok { opacity: 1; }
+  .visor { position: fixed; inset: 0; z-index: 10; display: none; background: rgba(1, 8, 5, .96); align-items: center; justify-content: center; }
+  .visor.on { display: flex; }
+  .visor img { max-width: 94vw; max-height: 80vh; border-radius: 6px; box-shadow: 0 0 40px rgba(70, 224, 180, .2); }
+  .visor .pie { position: absolute; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; }
+  .visor .x, .visor .nav { position: absolute; border: 0; background: rgba(6, 40, 24, .7); color: #f4ead0; width: 48px; height: 48px; border-radius: 50%; font-size: 26px; cursor: pointer; }
+  .visor .x { top: max(14px, env(safe-area-inset-top)); right: 14px; }
+  .visor .nav { top: 50%; transform: translateY(-50%); }
+  .visor .prev { left: 10px; } .visor .next { right: 10px; }
+  .visor .quien { position: absolute; top: max(22px, env(safe-area-inset-top)); left: 16px; right: 70px; font-style: italic; font-size: 17px; opacity: .85; }
+  .cargando { position: absolute; width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(214, 190, 120, .25); border-top-color: var(--oro); animation: g 1s linear infinite; }
+  @keyframes g { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="over">Draconia · Mis XV años</div>
+  <h1>Fotos de los invitados</h1>
+  <p class="sub">Los recuerdos que se tomaron en la cabina mágica</p>
+  <div class="bar">
+    <button class="btn" id="actualizar" type="button">Actualizar</button>
+    <a class="btn" href="./">Volver a la invitación</a>
+  </div>
+</header>
+<p id="estado" aria-live="polite">Cargando fotos…</p>
+<main id="rejilla"></main>
+
+<div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Fotografía">
+  <div class="cargando" id="spin"></div>
+  <div class="quien" id="quien"></div>
+  <img id="grande" alt="Fotografía de un invitado">
+  <button class="x" id="cerrar" type="button" aria-label="Cerrar">×</button>
+  <button class="nav prev" id="ant" type="button" aria-label="Foto anterior">‹</button>
+  <button class="nav next" id="sig" type="button" aria-label="Foto siguiente">›</button>
+  <div class="pie"><a class="btn" id="descargar" target="_blank" rel="noopener">Descargar</a></div>
+</div>
+
+<script src="draconia-config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var URL_SERVICIO = (window.DRACONIA_CONFIG && DRACONIA_CONFIG.drive && DRACONIA_CONFIG.drive.urlServicio) || '';
+  // Miniatura ligera para la rejilla; versión optimizada (1600 px) solo al abrir la foto.
+  function mini(id) { return 'https://lh3.googleusercontent.com/d/' + id + '=w' + (devicePixelRatio > 1.5 ? 360 : 240) + '-h' + (devicePixelRatio > 1.5 ? 360 : 240) + '-c'; }
+  function grande(id) { return 'https://lh3.googleusercontent.com/d/' + id + '=w' + Math.min(1600, Math.round(Math.max(screen.width, screen.height) * Math.min(devicePixelRatio, 2))); }
+  var rejilla = document.getElementById('rejilla'), estado = document.getElementById('estado');
+  var visor = document.getElementById('visor'), img = document.getElementById('grande'), spin = document.getElementById('spin');
+  var fotos = [], actual = -1;
+
+  function fechaTxt(ms) {
+    try { return new Date(ms).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+  function pintar() {
+    rejilla.textContent = '';
+    estado.textContent = fotos.length ? fotos.length + (fotos.length === 1 ? ' foto' : ' fotos') : 'Todavía no hay fotos. ¡Sé la primera persona en tomarse una!';
+    fotos.forEach(function (f, i) {
+      var b = document.createElement('button');
+      b.className = 'ph'; b.type = 'button';
+      b.setAttribute('aria-label', 'Abrir foto' + (f.invitado ? ' de ' + f.invitado : ''));
+      var im = document.createElement('img');
+      im.loading = 'lazy'; im.decoding = 'async'; im.alt = '';
+      im.onload = function () { im.classList.add('ok'); };
+      im.src = mini(f.id);
+      b.appendChild(im);
+      b.addEventListener('click', function () { abrir(i); });
+      rejilla.appendChild(b);
+    });
+  }
+  function cargar() {
+    if (!URL_SERVICIO) { estado.textContent = 'El servicio de fotos no está configurado.'; return; }
+    estado.textContent = 'Cargando fotos…';
+    fetch(URL_SERVICIO + '?accion=fotos&t=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(d.error || 'error'); fotos = d.fotos || []; pintar(); })
+      .catch(function () { estado.textContent = 'No se pudieron cargar las fotos. Revisa tu conexión y toca «Actualizar».'; });
+  }
+  function abrir(i) {
+    if (i < 0) i = fotos.length - 1; if (i >= fotos.length) i = 0;
+    actual = i; var f = fotos[i];
+    visor.classList.add('on'); document.body.style.overflow = 'hidden';
+    spin.style.display = ''; img.style.opacity = 0;
+    img.onload = function () { spin.style.display = 'none'; img.style.opacity = 1; };
+    img.src = grande(f.id);
+    document.getElementById('descargar').href = 'https://drive.google.com/uc?export=download&id=' + f.id;
+    document.getElementById('quien').textContent = (f.invitado ? f.invitado + ' · ' : '') + fechaTxt(f.fecha);
+    // precarga la siguiente para que el cambio sea instantáneo
+    if (fotos[i + 1]) (new Image()).src = grande(fotos[i + 1].id);
+  }
+  function cerrar() { visor.classList.remove('on'); document.body.style.overflow = ''; img.removeAttribute('src'); actual = -1; }
+  document.getElementById('cerrar').onclick = cerrar;
+  document.getElementById('ant').onclick = function () { abrir(actual - 1); };
+  document.getElementById('sig').onclick = function () { abrir(actual + 1); };
+  document.getElementById('actualizar').onclick = cargar;
+  visor.addEventListener('click', function (e) { if (e.target === visor) cerrar(); });
+  document.addEventListener('keydown', function (e) {
+    if (actual < 0) return;
+    if (e.key === 'Escape') cerrar(); else if (e.key === 'ArrowLeft') abrir(actual - 1); else if (e.key === 'ArrowRight') abrir(actual + 1);
+  });
+  var x0 = null;
+  visor.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  visor.addEventListener('touchend', function (e) {
+    if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) abrir(actual + (dx < 0 ? 1 : -1));
+  });
+  cargar();
+})();
+</script>
+</body>
+</html>
